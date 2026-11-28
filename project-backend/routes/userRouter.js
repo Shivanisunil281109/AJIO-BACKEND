@@ -1,15 +1,18 @@
 import { Router } from "express";
-import { getUserProfile, updateUserProfile,updatePassword ,getAllProducts , getProductDetails, addToCart, getCartProducts,  removeFromCart ,updateCartProduct
-       , createAddress, getAddresses ,  placeOrder,   getUserOrders,
+import { getDashboardData, getUserProfile, updateUserProfile,updatePassword ,getAllProducts , getProductDetails, addToCart, getCartProducts,  removeFromCart ,updateCartProduct
+       , createAddress, getAddresses ,  placeOrder,   getUserOrders, submitRating, addToWishlist, getWishlist, removeFromWishlist,
 
  } from "../controllers/user.controllers.js";
  import token from "../middleware/authMiddlewares.js";
 
 const UserRouter = Router();
 
-UserRouter.get("/profile", getUserProfile);
 
-UserRouter.put("/profile", updateUserProfile);
+
+
+UserRouter.get("/profile", token, getUserProfile);
+
+UserRouter.put("/profile", token, updateUserProfile);
 
 UserRouter.put("/update-password", token, updatePassword);
 
@@ -35,4 +38,15 @@ UserRouter.post("/place-order", token, placeOrder);
 
 UserRouter.get("/get-orders", token, getUserOrders);
 
+UserRouter.get("/get-dashboard-data", token, getDashboardData);
+
+UserRouter.put("/submit-rating/:orderId", token, submitRating);
+
+UserRouter.post("/add-to-wishlist", token, addToWishlist);
+
+UserRouter.get("/get-wishlist", token, getWishlist);
+
+UserRouter.delete( "/remove-from-wishlist/:productId", token, removeFromWishlist);
+
 export default UserRouter;
+

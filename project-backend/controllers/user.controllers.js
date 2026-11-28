@@ -4,6 +4,7 @@ import CartSchema from "../models/cart.schema.js";
 import Address from "../models/address.schema.js";
 import OrderSchema from "../models/orders.schema.js";
 import SellerOrderSchema from "../models/sellerOrders.schema.js";
+import WishlistSchema from "../models/wishlist.schema.js";
 import bcrypt from "bcrypt";
 
 export const getUserProfile = async (req, res) => {
@@ -980,6 +981,7 @@ export const getUserOrders = async (req, res) => {
                         ? "Dispatched"
                         : "Confirmed",
             totalAmount: order.total_price,
+            rating: order.rating,
             address: order.address,
 
             products: order.products.map((item) => ({
@@ -1013,4 +1015,289 @@ export const getUserOrders = async (req, res) => {
 
 
 
+export const getDashboardData = async (req, res) => {
+    try {
+        const bestSellingProducts = await ProductSchema.find({
+            approvedByAdmin: true,
+            tags: { $in: ["best seller"] }
+        }).sort({ tags: -1 }).limit(4);
 
+        return res.status(200).json({
+            success: true,
+            bestSellingProducts: bestSellingProducts
+        });
+
+    } catch (error) {
+        console.log(error, "error");
+        return res.status(500).json({ error, success: false });
+    }
+};
+
+
+
+
+
+
+// Submit Order Rating
+export const submitRating = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const { orderId } = req.params;
+    const { rating } = req.body;
+
+    const parsedRating = Number(rating);
+
+    if (
+      !Number.isInteger(parsedRating) ||
+      parsedRating < 1 ||
+      parsedRating > 10
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide a rating between 1 and 10.",
+      });
+    }
+
+    const order = await OrderSchema.findOne({
+      _id: orderId,
+      user: userId,
+    });
+
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        message: "Order not found.",
+      });
+    }
+
+    order.rating = parsedRating;
+    await order.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Rating submitted successfully.",
+      rating: order.rating,
+    });
+
+  } catch (error) {
+    console.error("Submit rating error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to submit rating.",
+    });
+  }
+};
+
+
+
+
+
+
+
+
+
+
+// ADD TO WISHLIST
+export const addToWishlist = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const { productId, productType, productDetails } = req.body;
+
+    if (!productId || !productType) {
+      return res.status(400).json({
+        success: false,
+        message: "Product ID and type are required.",
+      });
+    }
+
+    if (!["normal", "seller"].includes(productType)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid product type.",
+      });
+    }
+
+    if (productType === "normal" && !productDetails) {
+      return res.status(400).json({
+        success: false,
+        message: "Normal product details are required.",
+      });
+    }
+
+    if (productType === "seller") {
+      const product = await ProductSchema.findById(productId);
+
+      if (!product) {
+        return res.status(404).json({
+          success: false,
+          message: "Seller product not found.",
+        });
+      }
+    }
+
+    let wishlist = await WishlistSchema.findOne({ user: userId });
+
+    if (!wishlist) {
+      wishlist = new WishlistSchema({
+        user: userId,
+        products: [],
+      });
+    }
+
+    const alreadyExists = wishlist.products.some(
+      (item) =>
+        item.productId === String(productId) &&
+        item.productType === productType
+    );
+
+    if (alreadyExists) {
+      return res.status(200).json({
+        success: true,
+        message: "Product is already in your Wishlist.",
+      });
+    }
+
+    wishlist.products.push({
+      productId: String(productId),
+      productType,
+      productDetails: productType === "normal" ? productDetails : null,
+    });
+
+    await wishlist.save();
+
+    return res.status(201).json({
+      success: true,
+      message: "Product added to Wishlist successfully.",
+    });
+  } catch (error) {
+    console.error("Add to Wishlist error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to add product to Wishlist.",
+    });
+  }
+};
+
+
+
+
+// GET WISHLIST
+export const getWishlist = async (req, res) => {
+  try {
+    const userId = req.user._id;
+
+    const wishlist = await WishlistSchema.findOne({ user: userId });
+
+    if (!wishlist) {
+      return res.status(200).json({
+        success: true,
+        products: [],
+      });
+    }
+
+    const products = await Promise.all(
+      wishlist.products.map(async (item) => {
+        if (item.productType === "normal") {
+          return {
+            ...item.productDetails,
+            id: item.productId,
+            productType: "normal",
+          };
+        }
+
+        const sellerProduct = await ProductSchema.findById(
+          item.productId
+        );
+
+        if (!sellerProduct) {
+          return null;
+        }
+
+        return {
+          ...sellerProduct.toObject(),
+          id: sellerProduct._id.toString(),
+          productType: "seller",
+        };
+      })
+    );
+
+    return res.status(200).json({
+      success: true,
+      products: products.filter(Boolean),
+    });
+  } catch (error) {
+    console.error("Get Wishlist error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch Wishlist.",
+    });
+  }
+};
+
+
+
+
+
+
+// REMOVE FROM WISHLIST
+export const removeFromWishlist = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const { productId } = req.params;
+    const { productType } = req.query;
+
+    if (!productId || !["normal", "seller"].includes(productType)) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid product ID and type are required.",
+      });
+    }
+
+    const wishlist = await WishlistSchema.findOne({ user: userId });
+
+    if (!wishlist) {
+      return res.status(404).json({
+        success: false,
+        message: "Wishlist not found.",
+      });
+    }
+
+    const productExists = wishlist.products.some(
+      (item) =>
+        item.productId === String(productId) &&
+        item.productType === productType
+    );
+
+    if (!productExists) {
+      return res.status(404).json({
+        success: false,
+        message: "Product not found in Wishlist.",
+      });
+    }
+
+    wishlist.products = wishlist.products.filter(
+      (item) =>
+        !(
+          item.productId === String(productId) &&
+          item.productType === productType
+        )
+    );
+
+    await wishlist.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Product removed from Wishlist successfully.",
+    });
+  } catch (error) {
+    console.error("Remove from Wishlist error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to remove product from Wishlist.",
+    });
+  }
+};

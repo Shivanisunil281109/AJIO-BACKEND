@@ -28,6 +28,7 @@ export const createProduct = async (req, res) => {
             description,
             image,
             name,
+             brand,
             price,
            mfgCost,
             stock
@@ -69,6 +70,7 @@ export const createProduct = async (req, res) => {
             description,
             image,
             name,
+           brand,
             price,
              mfgCost,
             stock,

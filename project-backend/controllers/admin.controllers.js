@@ -1,6 +1,7 @@
 
 import UserSchema from "../models/users.schema.js";
 import ProductSchema from "../models/product.schema.js";
+import SellerOrderSchema from "../models/sellerOrders.schema.js";
 
 export const getAllSellers = async (req, res) => {
     try {
@@ -57,7 +58,7 @@ export const approveSeller = async (req, res) => {
             { _id: sellerId, role: "seller" },
             { isApprovedByAdmin: true },
             // { new: true }
-{ returnDocument: "after" }
+            { returnDocument: "after" }
         );
 
         if (!seller) {
@@ -178,6 +179,93 @@ export const rejectProduct = async (req, res) => {
         return res.status(500).json({
             success: false,
             message: "Failed to reject product."
+        });
+    }
+};
+
+
+
+
+
+
+
+export const getAllOrderDetails = async (req, res) => {
+    try {
+        const orders = await SellerOrderSchema.find({})
+            .populate("user product seller");
+
+        const data = await SellerOrderSchema.aggregate([
+            {
+                $group: {
+                    _id: null,
+                    totalAdminProfit: { $sum: "$serviceCost" },
+                    totalDeliveryProfit: { $sum: "$deliveryCost" }
+                }
+            }
+        ]);
+
+        return res.status(200).json({
+            success: true,
+            orders,
+            adminProfit: data[0]?.totalAdminProfit || 0,
+            deliveryProfit: data[0]?.totalDeliveryProfit || 0
+        });
+
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            error
+        });
+    }
+};
+
+
+
+
+
+
+
+export const getDashboardData = async (req, res) => {
+    try {
+        const totalUsers = await UserSchema.countDocuments({
+            role: "user"
+        });
+
+        const totalSellers = await UserSchema.countDocuments({
+            role: "seller",
+            isApprovedByAdmin: true
+        });
+
+        const totalProducts = await ProductSchema.countDocuments({
+            approvedByAdmin: true
+        });
+
+        const totalOrders = await SellerOrderSchema.countDocuments({});
+
+        const Admindata = await SellerOrderSchema.aggregate([
+            {
+                $group: {
+                    _id: null,
+                    totalProfit: { $sum: "$serviceCost" }
+                }
+            }
+        ]);
+
+        return res.status(200).json({
+            success: true,
+            data: {
+                totalProfit: Admindata[0]?.totalProfit || 0,
+                totalUsers,
+                totalSellers,
+                totalProducts,
+                totalOrders
+            }
+        });
+
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            error
         });
     }
 };

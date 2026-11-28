@@ -6,8 +6,11 @@ import {
     approveSeller,
     getAllProducts,
     approveProduct,
-    rejectProduct
+    rejectProduct,   
+     getAllOrderDetails,getDashboardData
 } from "../controllers/admin.controllers.js";
+
+
 
 const AdminRouter = Router();
 
@@ -22,5 +25,9 @@ AdminRouter.get("/get-all-products", getAllProducts);
 AdminRouter.post("/approve-product", approveProduct);
 
 AdminRouter.post("/reject-product", rejectProduct);
+
+AdminRouter.get("/get-all-order-details", getAllOrderDetails);
+
+AdminRouter.get("/get-dashboard-data", getDashboardData);
 
 export default AdminRouter;

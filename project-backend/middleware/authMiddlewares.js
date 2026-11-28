@@ -11,13 +11,17 @@ const token = async (req, res, next) => {
                 success: false,
                 message: "Access denied. No token provided."
             });
+
         }
 
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-        const user = await UserSchema.findOne({
-            email: decoded.email
-        });
+        // const user = await UserSchema.findOne({
+        //     email: decoded.email
+        // });
+
+
+const user = await UserSchema.findById(decoded.id);
 
         if (!user) {
             return res.status(401).json({
@@ -25,6 +29,8 @@ const token = async (req, res, next) => {
                 message: "Unauthorized."
             });
         }
+
+        
 
         req.user = user;
         next();

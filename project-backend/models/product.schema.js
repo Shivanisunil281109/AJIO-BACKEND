@@ -30,15 +30,21 @@ const productSchema = new Schema({
         ]
     },
 
+    brand: {
+    type: String,
+    trim: true,
+    default: ""
+},
+
     price: {
         type: Number,
         required: true
     },
 
     mfgCost: {
-    type: Number,
-    required: true
-},
+        type: Number,
+        required: true
+    },
 
     stock: {
         type: Number,
@@ -57,10 +63,16 @@ const productSchema = new Schema({
     },
 
     status: {
-    type: String,
-    enum: ["Pending", "Approved", "Rejected"],
-    default: "Pending"
-}
+        type: String,
+        enum: ["Pending", "Approved", "Rejected"],
+        default: "Pending"
+    },
+
+    tags: {
+        type: [String],
+        default: []
+    }
+
 });
 
 

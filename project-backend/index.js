@@ -5,6 +5,7 @@ import dotenv from "dotenv";
 import mongoose from "mongoose";
 import mainRouter from "./routes/index.js";
 import cookieParser from "cookie-parser";
+import ProductSchema from "./models/product.schema.js";
 
 import dns from "dns";
 
@@ -65,19 +66,49 @@ dns.setServers([
 ]);
 
 
-app.use("/api", mainRouter)
+
 
 
 app.get("/", (req, res) => {
     res.send("Hello from backend.");
 });
 
+
+async function updateProducts() {
+    const res = await ProductSchema.updateMany(
+        { approvedByAdmin: true },
+        {
+            tags: ["best seller", "popular", "trending", "affordable"]
+        }
+    );
+
+
+// console.log("Update Result:", res);
+
+}
+
+
+
+
+
+
+
+app.use("/api", mainRouter)
+
+
+
+
 mongoose.connect(process.env.MONGODBURL)
+    .then(async () => {
+        console.log("Connected to MongoDB");
 
-    .then(() => console.log("Connected to MongoDB"))
+        await updateProducts();
 
-
+        // console.log("Products Tags Updated Successfully");
+    })
     .catch((error) => console.log(error));
+
+
 
 
 app.listen(8000, () => console.log("server is running on port 8000."));

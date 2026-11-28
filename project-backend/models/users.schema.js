@@ -10,7 +10,7 @@ const userSchema = new Schema({
     email: {
         type: String,
         required: true,
-        unique: true
+        // unique: true
     },
 
     password: {
@@ -21,7 +21,7 @@ const userSchema = new Schema({
     mobile: {
         type: String,
         required: true,
-        unique: true
+        // unique: true
     },
 
     gender: {
@@ -48,7 +48,13 @@ const userSchema = new Schema({
     isApprovedByAdmin: {
         type: Boolean,
         default: false
-    }
+    },
+
+
+    isAccountDeleted: {
+    type: Boolean,
+    default: false
+}
 
 
 });

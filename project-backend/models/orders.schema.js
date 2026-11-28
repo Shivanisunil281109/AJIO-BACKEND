@@ -33,6 +33,11 @@ products: [
       type: Number,
       required: true,
     },
+
+
+
+
+
     quantity: {
       type: Number,
       required: true,
@@ -93,6 +98,14 @@ deliveryDate: {
       type: Number,
       required: true,
     },
+
+rating: {
+  type: Number,
+  min: 1,
+  max: 10,
+  default: null,
+},
+
   },
   { timestamps: true }
 );

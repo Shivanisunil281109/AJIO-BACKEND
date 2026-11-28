@@ -16,7 +16,10 @@ export const registerController = async (req, res) => {
             });
         }
 
-        const isEmailExists = await UserSchema.findOne({ email });
+        const isEmailExists = await UserSchema.findOne({
+            email,
+            isAccountDeleted: false
+        });
 
         if (isEmailExists) {
             return res.status(400).json({
@@ -25,7 +28,10 @@ export const registerController = async (req, res) => {
             });
         }
 
-        const isMobileExists = await UserSchema.findOne({ mobile });
+        const isMobileExists = await UserSchema.findOne({
+            mobile,
+            isAccountDeleted: false
+        });
 
         if (isMobileExists) {
             return res.status(400).json({
@@ -88,7 +94,10 @@ export const loginController = async (req, res) => {
             });
         }
 
-        const user = await UserSchema.findOne({ email });
+        const user = await UserSchema.findOne({
+            email,
+            isAccountDeleted: false
+        });
 
         if (!user) {
             return res.status(404).json({
@@ -122,13 +131,13 @@ export const loginController = async (req, res) => {
             { expiresIn: "1d" }
         );
 
-       
+
         res.cookie("token", token, {
-    httpOnly: true,
-    secure: true,
-    sameSite: "none",
-    path: "/",
-});
+            httpOnly: true,
+            secure: true,
+            sameSite: "none",
+            path: "/",
+        });
 
 
 
@@ -201,6 +210,50 @@ export const logoutController = async (req, res) => {
             success: true,
             message: "Logout successful."
         });
+    } catch (error) {
+        console.log(error, "error");
+
+        return res.status(500).json({
+            success: false,
+            message: "Something went wrong."
+        });
+    }
+};
+
+
+
+
+
+
+export const deleteAccount = async (req, res) => {
+    try {
+        const userId = req.user._id;
+
+        const user = await UserSchema.findByIdAndUpdate(
+            userId,
+            { isAccountDeleted: true },
+            { new: true }
+        );
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found."
+            });
+        }
+
+        res.clearCookie("token", {
+            httpOnly: true,
+            secure: true,
+            sameSite: "none",
+            path: "/"
+        });
+
+        return res.status(200).json({
+            success: true,
+            message: "Account deleted successfully."
+        });
+
     } catch (error) {
         console.log(error, "error");
 
