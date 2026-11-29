@@ -35,18 +35,29 @@ app.use(cookieParser());
 
 
 
+// const corsConfig = {
+//     origin: [
+//         "http://localhost:5173",
+//         "https://ajio-clone-frontend-alpha.vercel.app"
+//     ],
+//     credentials: true
+// };
+
+// app.use(cors(corsConfig));
+
+
+
+
 const corsConfig = {
     origin: [
         "http://localhost:5173",
-        "https://ajio-clone-frontend-alpha.vercel.app"
+        "https://ajio-clone-frontend-alpha.vercel.app",
+        "https://ajio-clone-umber.vercel.app"
     ],
     credentials: true
 };
 
 app.use(cors(corsConfig));
-
-
-
 
 
 
